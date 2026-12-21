@@ -12,7 +12,7 @@
 // form sends, the next form, the notification. Every wait is a web-first wait on a locator, a response or the page's
 // address, or webship-js's smartSettle and pollPage, and its length is the pack's configured wait
 // (worldParameters.portal.wait, PORTAL_WAIT; when it is not set, webship-js's waitBudget), never a number written in
-// a step. Clicks, typing and accounts go through webship-js's own clickLocator, typeLocator and resolveUser.
+// a step. Clicks and accounts go through webship-js's own clickLocator and resolveUser.
 
 const fs = require('fs');
 const os = require('os');
@@ -21,7 +21,7 @@ const crypto = require('crypto');
 const webship = require('webship-js/tests/step-definitions/webship');
 
 const {
-  friendly, failure, gotoUrl, resolveUrl, sendRequest, pollPage, fillLocator, setChecked, isTimeout, waitBudget, clickLocator, typeLocator,
+  friendly, failure, gotoUrl, resolveUrl, sendRequest, pollPage, fillLocator, setChecked, isTimeout, waitBudget, clickLocator,
 } = webship;
 
 /** White space collapsed and trimmed. */
@@ -229,11 +229,19 @@ async function press(world, locator, label, hint) {
 }
 
 /**
- * Type into a box the way a person types, key by key: webship-js's typeLocator for the pack's wait. The portal's code
- * boxes move on by themselves, so the box typed into is not checked after (the answer of the portal is).
+ * Type into a box the way a person types, key by key, for the pack's wait; on a miss a failure that says what the
+ * page shows. The portal's code field is six boxes: the first takes the digits and moves the focus on by itself, and
+ * the form sends itself when the last digit is in. webship-js's typeLocator clicks, settles and selects all first,
+ * which this field does not take, so the pack keeps this wrapper until webship-js can type into such a field
+ * (webship/webship-js#791).
  */
 async function typeInto(world, locator, text, label) {
-  await typeLocator(world.page, locator, String(text), { world, name: label, timeout: waitFor(world), expect: false });
+  try {
+    await locator.pressSequentially(String(text), { timeout: waitFor(world) });
+  } catch (e) {
+    if (!isTimeout(e)) throw e;
+    throw failure(world.page, `Could not type into "${label}".`, { found: await shown(world), hint: 'The box must be on the page and take keys.' });
+  }
 }
 
 /** Wait for the portal's sign-in form, or fail with what the page shows. */

@@ -3,8 +3,7 @@
 ## 2.0.1 (2026-12-21)
 
 - The steps use the step-pack helpers of webship-js 2.0.22 instead of the pack's own copies: `clickLocator` for every
-  press, `typeLocator` for the one-time code, `resolveUser` for the accounts (WEBSHIP_USER_<HANDLE>_USERNAME and
-  _PASSWORD now work too), and `waitBudget` when `portal.wait` or `portal.mailWait` is not set (#5).
+  press, `resolveUser` for the accounts (WEBSHIP_USER_<HANDLE>_USERNAME and _PASSWORD now work too), and `waitBudget` when `portal.wait` or `portal.mailWait` is not set (#5).
 - Requires webship-js ^2.0.22.
 
 ## 2.0.0 (2026-12-21)
