@@ -1,0 +1,119 @@
+# The configuration of the sign-in portal of the pack's test site. The build script copies it into the DDEV project
+# (.ddev/authelia/configuration.yml) and writes the three addresses in place of @PORTAL_URL@, @APP_URL@ and
+# @COOKIE_DOMAIN@. The portal is the release's own binary, run as a daemon of DDEV's web container
+# (.ddev/config.authelia.yaml). The secrets are not here: the portal reads them from files only their owner reads
+# (the AUTHELIA_*_FILE variables of .ddev/config.authelia.yaml).
+#
+# A test site, light on purpose: the file user backend (users.yml), SQLite storage, mail to the project's mail
+# catcher, no network time check, no security key or push method (the second factor is the one-time code).
+---
+theme: 'light'
+default_2fa_method: 'totp'
+
+server:
+  address: 'tcp://127.0.0.1:9091'
+  endpoints:
+    # The default limits of the reset password requests are for a public portal; a suite asks for a few mails a run.
+    rate_limits:
+      reset_password_start:
+        buckets:
+          - period: '2 minutes'
+            requests: 60
+      reset_password_finish:
+        buckets:
+          - period: '2 minutes'
+            requests: 60
+      second_factor_totp:
+        buckets:
+          - period: '1 minute'
+            requests: 60
+
+log:
+  level: 'info'
+
+totp:
+  issuer: 'Webship test portal'
+  period: 30
+  skew: 1
+
+webauthn:
+  disable: true
+
+ntp:
+  disable_startup_check: true
+  disable_failure: true
+
+authentication_backend:
+  password_reset:
+    disable: false
+  password_change:
+    disable: false
+  file:
+    path: '/var/www/html/.ddev/authelia/users.yml'
+    watch: true
+    password:
+      algorithm: 'argon2'
+
+password_policy:
+  standard:
+    enabled: true
+    min_length: 10
+    max_length: 0
+    require_uppercase: true
+    require_lowercase: true
+    require_number: true
+    require_special: true
+
+access_control:
+  default_policy: 'deny'
+  rules:
+    # The pages every visitor may open.
+    - domain: '@COOKIE_DOMAIN@'
+      resources:
+        - '^/public([/?].*)?$'
+        - '^/app\.css([?].*)?$'
+        - '^/denied\.html([?].*)?$'
+      policy: 'bypass'
+    # The administration: the admins group with a second factor; everybody else is refused.
+    - domain: '@COOKIE_DOMAIN@'
+      resources:
+        - '^/admin([/?].*)?$'
+      subject: 'group:admins'
+      policy: 'two_factor'
+    - domain: '@COOKIE_DOMAIN@'
+      resources:
+        - '^/admin([/?].*)?$'
+      policy: 'deny'
+    # The reports: any account, with a second factor.
+    - domain: '@COOKIE_DOMAIN@'
+      resources:
+        - '^/secure([/?].*)?$'
+      policy: 'two_factor'
+    # The rest of the app: any account, the password is enough.
+    - domain: '@COOKIE_DOMAIN@'
+      policy: 'one_factor'
+
+session:
+  cookies:
+    - domain: '@COOKIE_DOMAIN@'
+      authelia_url: '@PORTAL_URL@'
+      default_redirection_url: '@APP_URL@'
+      expiration: '1 hour'
+      inactivity: '30 minutes'
+      remember_me: '1 month'
+
+# Failed sign-ins do not lock an account on the test site: the suite's refusal scenarios run twice in a row.
+regulation:
+  max_retries: 0
+
+storage:
+  local:
+    path: '/var/www/html/.ddev/authelia/data/db.sqlite3'
+
+notifier:
+  disable_startup_check: true
+  smtp:
+    address: 'smtp://127.0.0.1:1025'
+    sender: 'Webship test portal <portal@example.com>'
+    disable_require_tls: true
+...

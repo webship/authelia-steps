@@ -1,0 +1,7 @@
+# The accounts of the test portal, one a line: username|display name|email|groups|key of the one-time code (base32,
+# empty for none). The pack's build script and the Webship Workspace's builder both read this file; the keys are the
+# otpSecret of the users registry in cucumber.js. Test accounts of a local test site only.
+administrator|Ada Admin|administrator@example.com|admins,users|WEBSHIPADMINISTRATORONETIMECODEA
+user|Uma User|user@example.com|users|WEBSHIPUSERACCOUNTONETIMECODEAAA
+member|Max Member|member@example.com|users|
+recovery|Rae Recovery|recovery@example.com|users|

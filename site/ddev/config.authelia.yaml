@@ -1,0 +1,12 @@
+# The sign-in portal of the test site: the release's own binary (.ddev/authelia/bin/authelia), run as a daemon of
+# DDEV's web container beside nginx, which serves the protected app and the portal's address. Its files live in
+# .ddev/authelia/: configuration.yml, users.yml (the accounts, which the portal rewrites when a password is reset),
+# secrets/ (read by the portal only) and data/ (the SQLite database). Written by the build script.
+web_extra_daemons:
+  - name: portal
+    command: /var/www/html/.ddev/authelia/bin/authelia --config /var/www/html/.ddev/authelia/configuration.yml
+    directory: /var/www/html
+web_environment:
+  - AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE=/var/www/html/.ddev/authelia/secrets/jwt
+  - AUTHELIA_SESSION_SECRET_FILE=/var/www/html/.ddev/authelia/secrets/session
+  - AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE=/var/www/html/.ddev/authelia/secrets/storage
