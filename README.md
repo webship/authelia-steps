@@ -107,7 +107,9 @@ npm install --save-dev webship-js @webship-js/authelia-steps
 npx init-webship-js
 ```
 
-**3. `cucumber.js`.** Add the pack's step definitions after webship-js's own, and give the world its parameters:
+**3. `cucumber.js`.** Add the pack's step definitions after webship-js's own, and give the world its parameters. These
+keys take the place of the starter's own `requireModule`, `require`, `tags` and `launchUrl` (keep one of each: in a
+JavaScript object the last one wins):
 
 ```javascript
 requireModule: ['tsx/cjs'],
