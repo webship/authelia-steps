@@ -1,6 +1,6 @@
 {
   "name": "@webship-js/authelia-steps",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Cucumber step definitions for apps behind the open-source sign-in portal, a pack for webship-js (Playwright and Cucumber): the portal's sign-in page and its refusals, \"Remember me\", one-factor and two-factor sign-in with one-time codes worked out from the account's key the way an authenticator app does, the protected app (who is signed in, the pages a rule refuses), sign-out, and the reset password flow through the local mail catcher.",
   "main": "tests/step-definitions/portal-helpers.js",
   "files": [
@@ -63,11 +63,11 @@
     "node": ">= 24.0"
   },
   "peerDependencies": {
-    "webship-js": "^2.0.21"
+    "webship-js": "^2.0.22"
   },
   "devDependencies": {
     "tsx": "^4.23.0",
-    "webship-js": "^2.0.21"
+    "webship-js": "^2.0.22"
   },
   "overrides": {
     "@cucumber/cucumber": "^12"

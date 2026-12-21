@@ -186,8 +186,8 @@ The pack's settings live in one block, `worldParameters.portal` of `cucumber.js`
 | `mailUrl` | `MAIL_URL` | the app's address on port 8026 (DDEV's mail catcher) | The mail catcher the portal sends its mails to |
 | `sessionCookie` | `PORTAL_SESSION_COOKIE` | `authelia_session` | The name of the portal's session cookie |
 | `rememberedAfter` | | `24` | A session cookie that lives longer than this many hours counts as remembered |
-| `wait` | `PORTAL_WAIT` | `20` | How long a step waits for the page, in seconds; keep it below webship-js's step timeout (45 s) |
-| `mailWait` | `PORTAL_MAIL_WAIT` | `30` | How long a step waits for a mail, in seconds |
+| `wait` | `PORTAL_WAIT` | `20` here; unset, webship-js's `timeouts.step` (10 s) | How long a step waits for the page, in seconds; keep it below webship-js's step timeout (45 s) |
+| `mailWait` | `PORTAL_MAIL_WAIT` | `30` here; unset, webship-js's `timeouts.page` (30 s) | How long a step waits for a mail, in seconds |
 
 The accounts are `worldParameters.users`, by handle: `username`, `password`, `name`, `email`, and `otpSecret` (the
 base32 key of the one-time codes, as an authenticator app holds it) for an account with a second factor. The

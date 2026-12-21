@@ -11,13 +11,18 @@
 // Waits: the portal is a single-page app. A step waits for what a person waits for: the answer of the request the
 // form sends, the next form, the notification. Every wait is a web-first wait on a locator, a response or the page's
 // address, or webship-js's smartSettle and pollPage, and its length is the pack's configured wait
-// (worldParameters.portal.wait, PORTAL_WAIT), never a number written in a step.
+// (worldParameters.portal.wait, PORTAL_WAIT; when it is not set, webship-js's waitBudget), never a number written in
+// a step. Clicks and accounts go through webship-js's own clickLocator and resolveUser.
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const { friendly, failure, gotoUrl, resolveUrl, sendRequest, pollPage, fillLocator, setChecked, isTimeout } = require('webship-js/tests/step-definitions/webship');
+const webship = require('webship-js/tests/step-definitions/webship');
+
+const {
+  friendly, failure, gotoUrl, resolveUrl, sendRequest, pollPage, fillLocator, setChecked, isTimeout, waitBudget, clickLocator,
+} = webship;
 
 /** White space collapsed and trimmed. */
 function clean(text) {
@@ -72,25 +77,32 @@ function sessionCookieName(world) {
   return settings(world).sessionCookie || 'authelia_session';
 }
 
-/** A wait setting in seconds, as milliseconds: the env variable, else `portal.<key>`, else the default. */
-function seconds(world, env, key, fallback) {
+/**
+ * A wait setting in seconds, as milliseconds: the env variable, else `portal.<key>`, else webship-js's configured
+ * wait of that kind (`waitBudget`: worldParameters.timeouts, WEBSHIP_WAIT_<KIND>).
+ */
+function seconds(world, env, key, kind) {
   const fromEnv = parseFloat(process.env[env]);
   if (Number.isFinite(fromEnv) && fromEnv > 0) return fromEnv * 1000;
   const fromConfig = parseFloat(settings(world)[key]);
-  return (Number.isFinite(fromConfig) && fromConfig > 0 ? fromConfig : fallback) * 1000;
+  return Number.isFinite(fromConfig) && fromConfig > 0 ? fromConfig * 1000 : waitBudget(world, kind);
 }
 
 /**
  * The wait of every step of the pack, in milliseconds: PORTAL_WAIT (seconds), else `portal.wait` of cucumber.js,
- * else 20 seconds. Keep it below webship-js's step timeout (45 s), so a failure reaches the tester as a message.
+ * else webship-js's step wait (`timeouts.step`, 10 s). Keep it below webship-js's step timeout (45 s), so a failure
+ * reaches the tester as a message.
  */
 function waitFor(world) {
-  return seconds(world, 'PORTAL_WAIT', 'wait', 20);
+  return seconds(world, 'PORTAL_WAIT', 'wait', 'step');
 }
 
-/** The wait for a mail to come to the mail catcher: PORTAL_MAIL_WAIT, else `portal.mailWait`, else 30 seconds. */
+/**
+ * The wait for a mail to come to the mail catcher: PORTAL_MAIL_WAIT, else `portal.mailWait`, else webship-js's page
+ * wait (`timeouts.page`, 30 s).
+ */
 function mailWait(world) {
-  return seconds(world, 'PORTAL_MAIL_WAIT', 'mailWait', 30);
+  return seconds(world, 'PORTAL_MAIL_WAIT', 'mailWait', 'page');
 }
 
 /** True when the page is on the portal. */
@@ -112,21 +124,17 @@ async function open(world, url) {
 // Accounts and sessions
 // ---------------------------------------------------------------------------
 
-/** An account of the users registry (`worldParameters.users`), by its handle. */
+/**
+ * An account of the users registry (`worldParameters.users`), by its handle: webship-js's resolveUser (an unknown
+ * handle fails with the handles there are; WEBSHIP_USER_<HANDLE>_USERNAME / _PASSWORD win), with the keys the portal
+ * steps read (`name`, `email`, `otpSecret`) and a password required.
+ */
 function resolveUser(world, handle) {
-  const users = (world.parameters && world.parameters.users) || {};
-  const entry = users[handle];
-  if (!entry) {
-    throw friendly({
-      message: `The user "${handle}" is not in the users registry. Known users: ${Object.keys(users).join(', ') || '(none)'}.`,
-      hint: `Add it to worldParameters.users in cucumber.js: users: { ${handle}: { username: '${handle}', password: process.env.CMS_${String(handle).toUpperCase()}_PASSWORD, name: 'Given Family', otpSecret: null } }. The account itself is made by the build of the site, never by a feature.`,
-    });
+  const user = webship.resolveUser(world, handle);
+  if (!user.password) {
+    throw failure(world.page, `The user "${user.handle}" has no password in the users registry.`, { hint: `Set worldParameters.users.${user.handle}.password in cucumber.js, or WEBSHIP_USER_<HANDLE>_PASSWORD.` });
   }
-  const username = entry.username || handle;
-  if (!entry.password) {
-    throw friendly({ message: `The user "${handle}" has no password in the users registry.`, hint: `Set worldParameters.users.${handle}.password in cucumber.js.` });
-  }
-  return { handle, username, password: entry.password, name: entry.name || '', email: entry.email || '', otpSecret: entry.otpSecret || null };
+  return Object.assign(user, { name: user.name || '', email: user.email || '', otpSecret: user.otpSecret || null });
 }
 
 /** The portal's own answer about the session of the browser: `{ username, level }` (level 0, 1 or 2 factors). */
@@ -213,25 +221,19 @@ async function waitOrExplain(world, locator, state, explain) {
 }
 
 /**
- * Press a button or a link the way a person does: Playwright's own checks that it is there, visible, enabled and not
- * covered, for the pack's wait; on a miss a failure that says what the page shows instead of Playwright's call log.
- * Pack-local until webship-js exports its friendly click (gap G3).
+ * Press a button or a link the way a person does: webship-js's clickLocator (the one visible match, Playwright's
+ * checks that it is visible, enabled and not covered) for the pack's wait; on a miss its failure says why.
  */
 async function press(world, locator, label, hint) {
-  try {
-    await locator.click({ timeout: waitFor(world) });
-  } catch (e) {
-    if (!isTimeout(e)) throw e;
-    // After the wait ran out: what the page holds now, for the message.
-    let state = 'not on the page';
-    if (await locator.count()) state = (await locator.first().isEnabled({ timeout: waitFor(world) })) ? 'covered or hidden' : 'turned off';
-    throw failure(world.page, `Could not press "${label}": it is ${state}.`, { found: await shown(world), hint: hint || 'Check that the page shows it, and that nothing covers it.' });
-  }
+  await clickLocator(world.page, locator, label, { world, timeout: waitFor(world), hint });
 }
 
 /**
- * Type into a box the way a person types, key by key (the portal's code boxes move on by themselves), for the
- * pack's wait. Pack-local until webship-js exports its friendly typing helper (gap G4).
+ * Type into a box the way a person types, key by key, for the pack's wait; on a miss a failure that says what the
+ * page shows. The portal's code field is six boxes: the first takes the digits and moves the focus on by itself, and
+ * the form sends itself when the last digit is in. webship-js's typeLocator clicks, settles and selects all first,
+ * which this field does not take, so the pack keeps this wrapper until webship-js can type into such a field
+ * (webship/webship-js#791).
  */
 async function typeInto(world, locator, text, label) {
   try {
