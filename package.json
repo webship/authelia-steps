@@ -1,0 +1,75 @@
+{
+  "name": "@webship-js/authelia-steps",
+  "version": "2.0.0",
+  "description": "Cucumber step definitions for apps behind the open-source sign-in portal, a pack for webship-js (Playwright and Cucumber): the portal's sign-in page and its refusals, \"Remember me\", one-factor and two-factor sign-in with one-time codes worked out from the account's key the way an authenticator app does, the protected app (who is signed in, the pages a rule refuses), sign-out, and the reset password flow through the local mail catcher.",
+  "main": "tests/step-definitions/portal-helpers.js",
+  "files": [
+    "tests/step-definitions/",
+    "tests/features/",
+    "site/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "assets/logo.svg"
+  ],
+  "scripts": {
+    "test": "cucumber-js --config cucumber.js",
+    "test:dry": "cucumber-js --config cucumber.js --dry-run",
+    "test:examples": "node tests/check-examples.js",
+    "test:paths": "node tests/check-paths.js",
+    "test:must-fail": "node tests/check-must-fail.js",
+    "test:chromium": "BROWSER=chromium cucumber-js --config cucumber.js",
+    "test:firefox": "BROWSER=firefox cucumber-js --config cucumber.js",
+    "test:webkit": "BROWSER=webkit cucumber-js --config cucumber.js",
+    "test:headed": "HEADLESS=false cucumber-js --config cucumber.js",
+    "generate-reports": "generate-reports",
+    "test:fast": "SLOW_MO=0 cucumber-js --config cucumber.js"
+  },
+  "keywords": [
+    "webship-js",
+    "authelia",
+    "single-sign-on",
+    "sign-in",
+    "two-factor",
+    "one-time-code",
+    "totp",
+    "forward-auth",
+    "cucumber",
+    "cucumber-js",
+    "playwright",
+    "bdd",
+    "gherkin",
+    "step-definitions",
+    "e2e-testing"
+  ],
+  "author": "Webship.co",
+  "funding": {
+    "type": "individual",
+    "url": "https://webship.co/sponsor"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/webship/authelia-steps.git"
+  },
+  "bugs": {
+    "url": "https://github.com/webship/authelia-steps/issues"
+  },
+  "homepage": "https://github.com/webship/authelia-steps#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">= 24.0"
+  },
+  "peerDependencies": {
+    "webship-js": "^2.0.21"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.0",
+    "webship-js": "^2.0.21"
+  },
+  "overrides": {
+    "@cucumber/cucumber": "^12"
+  }
+}

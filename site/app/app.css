@@ -1,0 +1,10 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #1d2430; background: #f7f8fa; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; padding: 0.75rem 1.5rem; background: #ffffff; border-bottom: 1px solid #d8dde6; }
+.brand { font-weight: 700; margin: 0; }
+nav ul { display: flex; gap: 1rem; list-style: none; margin: 0; padding: 0; }
+a { color: #0b5cad; }
+.account { margin: 0 0 0 auto; }
+main { max-width: 48rem; margin: 2rem auto; padding: 0 1.5rem; }
+table.who { border-collapse: collapse; margin-top: 1rem; }
+table.who caption { text-align: left; font-weight: 600; margin-bottom: 0.5rem; }
+table.who th, table.who td { text-align: left; padding: 0.35rem 1rem 0.35rem 0; border-bottom: 1px solid #d8dde6; }
