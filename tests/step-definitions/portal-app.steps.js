@@ -5,7 +5,7 @@
 
 const { When, Then } = require('@cucumber/cucumber');
 const playwright = require('playwright');
-const { failure } = require('webship-js/tests/step-definitions/webship');
+const { failure, isTimeout } = require('webship-js/tests/step-definitions/webship');
 const h = require('./portal-helpers');
 
 /** The path and query of an address of the app, for messages. */
@@ -28,6 +28,11 @@ async function firstAnswer(world, href, { visitor = false } = {}) {
   try {
     const response = await (own || world.page.context().request).get(url, { maxRedirects: 0, failOnStatusCode: false, ignoreHTTPSErrors: true, timeout: h.waitFor(world) });
     return { status: response.status(), location: response.headers().location || '' };
+  } catch (error) {
+    if (!isTimeout(error)) throw error;
+    throw failure(world.page, `The app gave no answer for ${pathOf(world, url)} in ${h.waitFor(world) / 1000} s.`, {
+      hint: 'The app asks the portal about every request: check that both answer (the portal\'s /api/health) and the log of the web container. A slow machine needs a longer portal.wait (PORTAL_WAIT) in cucumber.js.',
+    });
   } finally {
     if (own) await own.dispose();
   }

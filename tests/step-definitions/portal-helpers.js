@@ -311,6 +311,18 @@ async function signIn(world, handle, { remember = false, fresh = false } = {}) {
       hint: 'Check the username and the password of the account in worldParameters.users, and that the build of the site wrote the account (ACCOUNTS_ONLY=1 .github/scripts/build-ddev-site.sh writes them again).',
     });
   }
+  // The session is open once the portal has moved on from its sign-in form (to the page asked for, or to the request
+  // for a second factor), and the portal itself names the account.
+  await waitOrExplain(world, signInHeading(world), 'hidden', async () => failure(world.page, `The portal took the password of "${handle}" but still shows its sign-in form.`, {
+    found: await shown(world),
+    hint: 'The portal moves on from its form once the session is open; a message at the top of the page says why it did not.',
+  }));
+  const state = await portalState(world);
+  if (state.username !== user.username) {
+    throw failure(world.page, `The portal took the password of "${handle}", but knows ${state.username ? `"${state.username}"` : 'nobody'} as signed in.`, {
+      hint: 'The session cookie of the portal must reach the app\'s domain: check portal.url (PORTAL_URL) and launchUrl (LAUNCH_URL), and the portal\'s session domain.',
+    });
+  }
   return user;
 }
 
