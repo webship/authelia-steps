@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 2.0.x
+      - diag-reset-session
   pull_request:
     branches:
       - 2.0.x
@@ -80,27 +81,24 @@ jobs:
           echo "Built: $LAUNCH_URL, default: $DEFAULT_URL"
           test "${LAUNCH_URL%/}" = "$DEFAULT_URL"
 
-      - name: Count what the site holds (a run must leave it as it found it)
-        run: COUNTS_ONLY=1 .github/scripts/build-ddev-site.sh | tee "$RUNNER_TEMP/counts-built.txt"
-
-      - name: Run the test suite
-        run: npx cucumber-js
-
-      - name: Check the run left the site as it found it (accounts, one-time codes, mail)
+      - name: Run the reset password feature again and again (diagnostics)
+        env:
+          WEBSHIP_REPORT_DISABLE: '1'
         run: |
-          COUNTS_ONLY=1 .github/scripts/build-ddev-site.sh > "$RUNNER_TEMP/counts-run-1.txt"
-          diff -u "$RUNNER_TEMP/counts-built.txt" "$RUNNER_TEMP/counts-run-1.txt"
-
-      - name: Run the test suite again (on a site it left as it found it)
-        run: npx cucumber-js
-
-      - name: Check the second run left the site as it found it
-        run: |
-          COUNTS_ONLY=1 .github/scripts/build-ddev-site.sh > "$RUNNER_TEMP/counts-run-2.txt"
-          diff -u "$RUNNER_TEMP/counts-built.txt" "$RUNNER_TEMP/counts-run-2.txt"
-
-      - name: Run the assertions that must fail
-        run: npm run test:must-fail
+          pass=0; fail=0
+          mkdir -p tests/reports/diag
+          for i in $(seq 1 35); do
+            if npx cucumber-js tests/features/password-reset.feature > "$RUNNER_TEMP/round.log" 2>&1; then
+              pass=$((pass+1)); echo "round $i passed"
+            else
+              fail=$((fail+1)); echo "round $i FAILED"; cat "$RUNNER_TEMP/round.log"
+            fi
+            { echo "=== round $i"; cat "$RUNNER_TEMP/round.log"; } >> tests/reports/diag/rounds.log
+          done
+          echo "passed: $pass, failed: $fail"
+          (cd "$SITE_DIR" && ddev logs -s web < /dev/null > "$GITHUB_WORKSPACE/tests/reports/diag/web.log" 2>&1 || true)
+          (cd "$SITE_DIR" && ddev exec 'cat /var/log/supervisor/portal.log 2>/dev/null' < /dev/null > "$GITHUB_WORKSPACE/tests/reports/diag/portal.log" 2>&1 || true)
+          test "$fail" = 0
 
       - name: Show the log of the site
         if: failure()

@@ -29,7 +29,7 @@ server:
             requests: 60
 
 log:
-  level: 'info'
+  level: 'debug'
 
 totp:
   issuer: 'Webship test portal'
