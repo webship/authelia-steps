@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         store: ['memory', 'redis']
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       HEADLESS: 'true'
       FORCE_COLOR: '0'
@@ -70,7 +70,7 @@ jobs:
         run: |
           pass=0; fail=0
           mkdir -p tests/reports/diag
-          for i in $(seq 1 8); do
+          for i in $(seq 1 10); do
             if npx cucumber-js > "$RUNNER_TEMP/round.log" 2>&1; then
               pass=$((pass+1)); echo "round $i passed"
             else
