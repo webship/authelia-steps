@@ -4,8 +4,9 @@
 # (.ddev/config.authelia.yaml). The secrets are not here: the portal reads them from files only their owner reads
 # (the AUTHELIA_*_FILE variables of .ddev/config.authelia.yaml).
 #
-# A test site, light on purpose: the file user backend (users.yml), SQLite storage, mail to the project's mail
-# catcher, no network time check, no security key or push method (the second factor is the one-time code).
+# A test site, light on purpose: the file user backend (users.yml), SQLite storage, the sessions in Redis (a daemon of
+# the same container, .ddev/config.authelia.yaml), mail to the project's mail catcher, no network time check, no
+# security key or push method (the second factor is the one-time code).
 ---
 theme: 'light'
 default_2fa_method: 'totp'
@@ -94,6 +95,10 @@ access_control:
       policy: 'one_factor'
 
 session:
+  # In the portal's own memory store a session it had just made was lost now and then; Redis keeps them.
+  redis:
+    host: '127.0.0.1'
+    port: 6379
   cookies:
     - domain: '@COOKIE_DOMAIN@'
       authelia_url: '@PORTAL_URL@'
