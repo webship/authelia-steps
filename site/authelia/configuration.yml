@@ -29,7 +29,7 @@ server:
             requests: 60
 
 log:
-  level: 'debug'
+  level: 'info'
 
 totp:
   issuer: 'Webship test portal'
@@ -94,6 +94,9 @@ access_control:
       policy: 'one_factor'
 
 session:
+  redis:
+    host: '127.0.0.1'
+    port: 6379
   cookies:
     - domain: '@COOKIE_DOMAIN@'
       authelia_url: '@PORTAL_URL@'

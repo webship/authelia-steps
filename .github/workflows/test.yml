@@ -1,6 +1,7 @@
 name: Test
 
-# Throwaway branch diag-reset-session: does the portal lose a session it has just made? Never merged.
+# Throwaway branch diag-reset-session, never merged: does the portal lose fresh sessions less often with its sessions
+# in Redis than in its own memory? The whole suite, again and again, on both kinds of site.
 on:
   push:
     branches:
@@ -10,25 +11,81 @@ permissions:
   contents: read
 
 jobs:
-  repro:
-    name: portal session repro (memory and Redis sessions)
+  rounds:
+    name: suite rounds (sessions in ${{ matrix.store }}, shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        store: ['memory', 'redis']
+        shard: [1, 2, 3, 4]
+    env:
+      HEADLESS: 'true'
+      FORCE_COLOR: '0'
+      SITE_DIR: ${{ github.workspace }}/../authelia-site
+      PHP_VERSION: '8.3'
+      MEMORY_LIMIT: ''
+      WEBSHIP_REPORT_DISABLE: '1'
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Sessions in the portal's memory
-        run: .github/diag/run-repro.sh memory
-      - name: Sessions in Redis
-        run: .github/diag/run-repro.sh redis
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        timeout-minutes: 8
+        run: npx playwright install --with-deps chromium
+
+      - name: Install DDEV
+        uses: ddev/github-action-setup-ddev@v1
+        with:
+          autostart: false
+
+      - name: The site of 2.0.x (sessions in the portal's memory)
+        if: matrix.store == 'memory'
+        run: |
+          git fetch -q --depth 1 origin 2.0.x
+          git checkout FETCH_HEAD -- site/
+          git status --short
+
+      - name: Raise the reset password limits (the rounds ask for many mails)
+        run: |
+          sed -i 's/requests: 60$/requests: 1000/' site/authelia/configuration.yml
+          grep -n "requests:\|redis\|host:" site/authelia/configuration.yml
+
+      - name: Build the test site
+        run: .github/scripts/build-ddev-site.sh
+
+      - name: Run the suite again and again
+        run: |
+          pass=0; fail=0
+          mkdir -p tests/reports/diag
+          for i in $(seq 1 8); do
+            if npx cucumber-js > "$RUNNER_TEMP/round.log" 2>&1; then
+              pass=$((pass+1)); echo "round $i passed"
+            else
+              fail=$((fail+1)); echo "round $i FAILED"
+              sed -n '/^Failures:/,/scenarios (/p' "$RUNNER_TEMP/round.log" | grep -v '^\s*- ' | head -40
+            fi
+            { echo "=== round $i"; cat "$RUNNER_TEMP/round.log"; } >> tests/reports/diag/rounds.log
+          done
+          echo "RESULT store=${{ matrix.store }} shard=${{ matrix.shard }} passed=$pass failed=$fail"
+
+      - name: Upload the rounds
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rounds-${{ matrix.store }}-${{ matrix.shard }}
+          path: tests/reports/diag/
+          retention-days: 7
+          if-no-files-found: ignore
