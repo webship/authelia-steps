@@ -113,12 +113,29 @@ async function newPasswordForm(world) {
 }
 
 /**
+ * What the portal answered to the new password, as a line for a failure (`the portal answered "..."`), or '' when it
+ * took it or sent no answer to read. Its messages close after a few seconds; its answer stays.
+ */
+async function refusalOf(response) {
+  let answer = null;
+  try {
+    answer = await response.json();
+  } catch {
+    return '';
+  }
+  if (!answer || typeof answer !== 'object' || answer.status === 'OK') return '';
+  return `the portal answered "${h.clean(answer.message || answer.status)}"`;
+}
+
+/**
  * Fill in the two fields of the new password form and press "Reset". When the two match, the portal is sent the
- * password and its answer is returned; when they differ the form refuses them itself and sends nothing (null).
+ * password and its answer is returned, and what it answered when it refused is kept for the steps after
+ * (`world.__portalResetRefusal`); when they differ the form refuses them itself and sends nothing (null).
  */
 async function setNewPassword(world, password, repeated) {
   const page = world.page;
   const form = await newPasswordForm(world);
+  world.__portalResetRefusal = '';
   await fillLocator(page, form.first, password, 'New password');
   await fillLocator(page, form.second, repeated, 'Repeat new password');
   const reset = page.getByRole('button', { name: 'Reset', exact: true });
@@ -130,6 +147,7 @@ async function setNewPassword(world, password, repeated) {
   const answered = h.answerOf(world, (r) => r.request().method() === 'POST' && /\/api\/reset-password$/.test(new URL(r.url()).pathname), 'the new password');
   await h.press(world, reset, 'Reset', 'The form turns "Reset" on once the link of the mail was checked.');
   const response = await answered;
+  world.__portalResetRefusal = await refusalOf(response);
   await world.smartSettle();
   return response;
 }
@@ -177,8 +195,8 @@ Then(/^the new password should be refused with "([^"]*)"$/, async function (expe
   const message = page.getByRole('region', { name: 'Notifications' }).getByRole('dialog').filter({ hasText: expected })
     .or(page.getByText(expected, { exact: false }).filter({ visible: true }));
   await h.waitOrExplain(this, message.first(), 'visible', async () => failure(page, `The portal does not refuse the new password with "${expected}".`, {
-    found: h.listed([...(await h.notifications(this)), ...(await page.getByRole('alert').allInnerTexts())]),
-    hint: 'The form says "Passwords do not match" under a field; the portal\'s password policy refusal is a message at the top of the page.',
+    found: [h.listed([...(await h.notifications(this)), ...(await page.getByRole('alert').allInnerTexts())]), this.__portalResetRefusal].filter(Boolean).join('; '),
+    hint: 'Both refusals are messages at the top of the page: "Passwords do not match" is the form\'s own, the password policy refusal is the portal\'s answer. The lines under the field are what the policy asks.',
   }));
   await newPasswordForm(this);
 });
@@ -193,6 +211,6 @@ Then(/^the new password should be refused with "([^"]*)"$/, async function (expe
  * Example #5: But the password should be reset
  */
 Then(/^the password should (?:be|have been) reset$/, async function () {
-  await h.expectNotification(this, 'Password has been reset', 'After the new password is taken the portal shows its sign-in form with the message "Password has been reset".');
+  await h.expectNotification(this, 'Password has been reset', 'After the new password is taken the portal shows its sign-in form with the message "Password has been reset".', this.__portalResetRefusal);
   await h.expectSignInForm(this);
 });

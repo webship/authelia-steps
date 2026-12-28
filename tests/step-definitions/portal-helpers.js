@@ -249,10 +249,13 @@ async function expectSignInForm(world) {
   await waitOrExplain(world, signInHeading(world), 'visible', async () => failure(world.page, 'The portal\'s sign-in form is not on the page.', { found: await shown(world), hint: SIGN_IN_HINT }));
 }
 
-/** Wait for a notification of the portal whose text holds `expected`, and return its text. */
-async function expectNotification(world, expected, hint) {
+/**
+ * Wait for a notification of the portal whose text holds `expected`, and return its text. `also` is a line a failure
+ * adds to what it found (what the portal answered to the request before, which outlives its message).
+ */
+async function expectNotification(world, expected, hint, also = '') {
   const wanted = world.page.getByRole('region', { name: 'Notifications' }).getByRole('dialog').filter({ hasText: expected }).first();
-  await waitOrExplain(world, wanted, 'visible', async () => failure(world.page, `The portal shows no message "${expected}".`, { found: listed(await notifications(world)), hint }));
+  await waitOrExplain(world, wanted, 'visible', async () => failure(world.page, `The portal shows no message "${expected}".`, { found: [listed(await notifications(world)), also].filter(Boolean).join('; '), hint }));
   return clean(await wanted.innerText());
 }
 
