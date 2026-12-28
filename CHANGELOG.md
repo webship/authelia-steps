@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.2 (2026-12-28)
+
+- When the portal refuses a new password, the failure says what the portal answered, and the hint of the refusal step
+  says where each message comes from (#7).
+- The test site keeps the portal's sessions in Redis: in its own memory store the portal now and then lost a session it
+  had just made, so a sign-in or a reset failed at random (#9).
+- Requires webship-js ^2.0.25.
+
 ## 2.0.1 (2026-12-21)
 
 - The steps use the step-pack helpers of webship-js 2.0.22 instead of the pack's own copies: `clickLocator` for every
