@@ -2,7 +2,15 @@
 # DDEV's web container beside nginx, which serves the protected app and the portal's address. Its files live in
 # .ddev/authelia/: configuration.yml, users.yml (the accounts, which the portal rewrites when a password is reset),
 # secrets/ (read by the portal only) and data/ (the SQLite database). Written by the build script.
+#
+# The portal keeps its sessions in Redis, a daemon of the same container that keeps them in memory only: in its own
+# memory store the portal now and then lost a session it had just made (a sign-in, or the link of a reset mail).
+webimage_extra_packages:
+  - redis-server
 web_extra_daemons:
+  - name: sessions
+    command: "redis-server --bind 127.0.0.1 --port 6379 --save '' --appendonly no"
+    directory: /var/www/html
   - name: portal
     command: /var/www/html/.ddev/authelia/bin/authelia --config /var/www/html/.ddev/authelia/configuration.yml
     directory: /var/www/html

@@ -7,8 +7,9 @@
 #   https://auth.<project>.ddev.site   the sign-in portal
 #   https://<project>.ddev.site:8026   the project's mail catcher (the portal's reset password mails)
 #
-# The portal uses the file user backend (.ddev/authelia/users.yml) and SQLite (.ddev/authelia/data/), the access rules
-# of site/authelia/configuration.yml, and one-time codes as the second factor. The accounts of site/accounts.txt are
+# The portal uses the file user backend (.ddev/authelia/users.yml) and SQLite (.ddev/authelia/data/), keeps its sessions
+# in Redis (a daemon of the same container), the access rules of site/authelia/configuration.yml, and one-time codes as
+# the second factor. The accounts of site/accounts.txt are
 # written by this script; two of them get a one-time code set up with a known key, the way an authenticator app does.
 #
 # Settings (environment variables, all optional):

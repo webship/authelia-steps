@@ -64,13 +64,13 @@ Scenario: A visitor is sent to the portal and back
 ## From nothing to a green run
 
 What the machine needs: Docker, [DDEV](https://ddev.com), git, curl, and Node.js 24 or later with npm. The site runs in
-one DDEV project with no database container (the web container holds the app, the portal and the mail catcher, about
-250 MB of memory).
+one DDEV project with no database container (the web container holds the app, the portal, its sessions and the mail
+catcher, about 250 MB of memory).
 
 **1. The site.** Either way makes the same site: the portal 4.39.28 (its own release binary, checked against the
-release's checksum) with the file user backend and SQLite, in front of the small app of [`site/app`](site/app), with the
-accounts `administrator`, `user`, `member` and `recovery` (each `@example.com`) and one-time codes set up for the first
-two (see [The test site](#the-test-site)).
+release's checksum) with the file user backend, SQLite and its sessions in Redis, in front of the small app of
+[`site/app`](site/app), with the accounts `administrator`, `user`, `member` and `recovery` (each `@example.com`) and
+one-time codes set up for the first two (see [The test site](#the-test-site)).
 
 The pack's own build script (the one CI runs) makes it in a DDEV project; its accounts have the password
 `dD.123123ddd`:
@@ -292,7 +292,9 @@ The build script [`.github/scripts/build-ddev-site.sh`](.github/scripts/build-dd
 project of type `php` served by nginx, PHP 8.3, no database container, the web container capped at 1 GB:
 
 1. the portal's own release binary (`authelia-v4.39.28-linux-amd64.tar.gz`), checked against the release's
-   `checksums.sha256`, run as a daemon of the web container ([`site/ddev/config.authelia.yaml`](site/ddev/config.authelia.yaml));
+   `checksums.sha256`, run as a daemon of the web container ([`site/ddev/config.authelia.yaml`](site/ddev/config.authelia.yaml)),
+   beside Redis for its sessions (the Debian package of the web image, in memory only: in its own memory store the
+   portal now and then lost a session it had just made);
 2. its configuration ([`site/authelia/configuration.yml`](site/authelia/configuration.yml)): the file user backend,
    SQLite, one-time codes, the password policy, mail to the project's mail catcher, and the access rules: `/public/`
    for every visitor, `/secure/` with two factors, `/admin/` with two factors for the group admins only, the rest with
